@@ -53,6 +53,56 @@ Referencia R3 para 50 mm: captura relativa de 37.68 %, similitud de amplitud de 
 
 El modelo usa propagación escalar en aire, compensación idealizada y una sola pantalla de fase. La captura mide potencia relativa de la simulación. Cuando el paso de fase por curvatura supera π, se omite el caso sin compensar por submuestreo. `HOE_Final.m` se conserva como respaldo de RFinal y las revisiones anteriores permanecen en el repositorio.
 
+## Requisitos, licencias y reproducibilidad de la entrega
+
+- MATLAB R2018b o posterior (recomendado MATLAB Online con acceso institucional vigente). Se necesita una licencia válida de MATLAB o acceso autorizado a MATLAB Online. No se requiere Zemax, CAD comercial ni toolboxes adicionales para el código final; sí Java habilitado para las huellas y el historial. La conversión del STEP a STL se realiza previamente, conservando mm.
+- Código de entrega: `HOE_Final_R1.m`, `visualizar_HOE_Final.m`, `hoe_final_geometria.m`, `hoe_final_resultados.m`. Las revisiones anteriores son históricas, no dependencias.
+- La verificación opcional usa Python 3.10+ con NumPy y SciPy (software de libre acceso); instalar con `python -m pip install -r requirements-verificacion.txt`.
+- Repositorio privado de uso académico. No se concede aquí una licencia de redistribución del CAD o del logo; mantener sus permisos originales. El acceso del profesor y Vitro debe gestionarse explícitamente. No cambiar la visibilidad del repositorio sin autorización.
+
+### Ejemplo reproducible sin archivos privados
+
+Desde la carpeta del repositorio, ejecutar en MATLAB:
+
+```matlab
+ejemplo_reproducible(false)  % genera STL y PNG sinteticos
+out = ejemplo_reproducible(true);  % simulacion completa con los mismos algoritmos
+```
+
+El ejemplo genera un paraboloide de 240 × 160 mm, radio nominal 2000 mm, y una imagen binaria HO de prueba; no son datos de Vitro. Utiliza 532 nm, 50 mm de ancho objetivo y las demás condiciones de RFinal.1. Los resultados quedan en `ejemplo_sintetico/resultados/`, separados de las ejecuciones reales; los MAT y resúmenes identifican la procedencia sintética. El ejemplo se añadió para facilitar reproducción y todavía requiere una ejecución completa en MATLAB.
+
+### Entradas y salidas
+
+| Archivo o variable | Descripción y unidades |
+|---|---|
+| `parabrisas.stl` | Malla original del vidrio, mm; se convierte a m internamente |
+| `logo.png` | Intensidad objetivo relativa, figura clara sobre fondo oscuro |
+| `normalFlip` | +1 o −1; orientación del sistema local hacia el habitáculo |
+| `outputRoot` | Carpeta opcional de resultados (cuarto argumento) |
+| `lambda, W, D, eyeDist, x, xe` | Longitud de onda, apertura, distancias y coordenadas, m |
+| `theta, phi, phiComp, phaseStep` | Ángulos y fases, rad |
+| `T, Te, I, Ie, Ie0` | Intensidades normalizadas, adimensionales |
+| `capture0, capture` | Fracción de potencia relativa (0 a 1; multiplicar por 100 para %) |
+| `score0, score1, axial, axial0` | Similitud de amplitud, adimensional |
+| `depths, bestDepth` | Barrido y máximo axial, m |
+| `fitRMS, radius, h` | Error RMS del ajuste, radio de ajuste y altura local, m |
+| `cadSHA, tipoDatos, cadEntrada, logoEntrada` | Identificación y procedencia de entradas |
+| `curvedValid, compResidual` | Indicador de muestreo y residuo relativo de la compensación ideal |
+
+### Pruebas y evidencia
+
+```bash
+python -m pip install -r requirements-verificacion.txt
+python verificar_resultados.py
+python verificar_resultados.py resultados_Final_R1/ultima_ejecucion/datos_HOE.mat
+```
+
+La primera prueba compara la convolución FFT con la suma directa de Fresnel en una malla sintética y verifica su adjunto. Se ejecutó y obtuvo error relativo 6.30e-16 y error de adjunto 7.86e-16. Con un MAT compatible, el script recalcula similitud, comprueba máximo axial y reporta sensibilidad a profundidad; no recalcula captura desde intensidades normalizadas. Se comprobó con los MAT históricos de 6 y 20 mm. Consulta [VERIFICACION.md](VERIFICACION.md) para resultados, fuentes, limitaciones, criterios de éxito y lista de cierre según la guía F2005B.
+
+### Entrega al evaluador
+
+Además del enlace a este repositorio, adjuntar por el canal privado autorizado el STL y PNG originales, MAT final de 50 mm, resumen y figuras de la última ejecución, y diseño del interferómetro si forma parte de la solución. Los archivos excluidos por confidencialidad o tamaño no están disponibles para un clon limpio: el ejemplo sintético sí es reproducible sin ellos, pero no reemplaza los datos originales. Confirmar que el evaluador tenga acceso al repositorio privado. El reporte PDF se entrega en Canvas según la guía de la materia.
+
 ## Historial de desarrollo
 
 Las siguientes instrucciones son históricas y no son necesarias para ejecutar la versión final. Se conservan todos los scripts anteriores.
