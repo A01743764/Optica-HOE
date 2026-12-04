@@ -1,4 +1,4 @@
-function out=HOE_Final_R1(cadFile,logoFile,normalFlip,outputRoot)
+function out=HOE_Final_R1(cadFile,logoFile,normalFlip,outputRoot,tipoDatos)
 % Simulacion escalar del HOE de 50 mm. El STL original se lee en mm.
 % El signo -1 orienta hacia abajo y hacia +X en el STL local de Vitro.
 % Usar +1 si el montaje confirma que el habitaculo esta del otro lado.
@@ -8,14 +8,15 @@ if nargin<2 || isempty(logoFile), logoFile=fullfile(root,'logo.png'); end
 if nargin<3, normalFlip=-1; end
 assert(exist(logoFile,'file')==2,'Falta el PNG original del logo: %s',logoFile);
 if nargin<4 || isempty(outputRoot), outputRoot=fullfile(root,'resultados_Final_R1'); end
-out=simular(outputRoot,cadFile,logoFile,normalFlip);
+if nargin<5 || isempty(tipoDatos), tipoDatos='CAD suministrado; campos numericos simulados'; end
+out=simular(outputRoot,cadFile,logoFile,normalFlip,tipoDatos);
 matFile=fullfile(out,'datos_HOE.mat');
 visualizar_HOE_Final(matFile,cadFile,out);
 hoe_final_resultados('publicar',out);
 fprintf('Resultados completos en %s\n',out);
 end
 
-function out=simular(outputRoot,cadFile,logoFile,normalFlip)
+function out=simular(outputRoot,cadFile,logoFile,normalFlip,tipoDatos)
 % Ajustar antes de las FFT. El ajuste se valida con el CAD en la visualizacion.
 logoMM=50;
 lambda=532e-9; W=0.020; N=2048;
@@ -26,6 +27,8 @@ seed=7; iterConv=40; iterOpt=40;
 clear Vcad faces
 g=hoe_final_geometria('sistema',R,center,eyeDist,D,theta);
 origen='RFinal.1';
+[~,cadName,cadExt]=fileparts(cadFile); cadEntrada=[cadName cadExt];
+[~,logoName,logoExt]=fileparts(logoFile); logoEntrada=[logoName logoExt];
 fprintf('CAD: %d puntos de ajuste, radio %.1f mm, RMS %.2f um.\n',size(qfit,1),radius*1e3,fitRMS*1e6);
 warning('HOE:Habitaculo','Lado interior supuesto por normalFlip=%+d; confirmar con el montaje.',normalFlip);
 %% 1. Parametros fisicos y malla numerica
@@ -165,9 +168,9 @@ if ~curvedValid, warning('Curvatura sin compensar submuestreada; no se reporta p
 
 %% 7. Guardar datos antes de abrir graficos
 out=hoe_final_resultados('crear',outputRoot);
-save(fullfile(out,'datos_HOE.mat'),'lambda','W','N','dx','D','eyeDist','theta','logoW','logoH','x','xv','xe','T','Te','phi','phiComp','I','Ie','Ie0','err','history','capture0','capture','score0','score1','depths','axial','axial0','bestDepth','adjErr','R','center','phaseStep','curvedValid','curvedScore','curvedCapture','compResidual','coeff','radius','fitRMS','qfit','h','Ic','pupilRadius','cadSHA','normalFlip','origen','seed','iterConv','iterOpt');
+save(fullfile(out,'datos_HOE.mat'),'lambda','W','N','dx','D','eyeDist','theta','logoW','logoH','x','xv','xe','T','Te','phi','phiComp','I','Ie','Ie0','err','history','capture0','capture','score0','score1','depths','axial','axial0','bestDepth','adjErr','R','center','phaseStep','curvedValid','curvedScore','curvedCapture','compResidual','coeff','radius','fitRMS','qfit','h','Ic','pupilRadius','cadSHA','normalFlip','origen','seed','iterConv','iterOpt','tipoDatos','cadEntrada','logoEntrada');
 hoe_final_resultados('resumen',out,load(fullfile(out,'datos_HOE.mat'), ...
-    'origen','normalFlip','lambda','theta','N','W','pupilRadius','D','eyeDist','logoW', ...
+    'origen','tipoDatos','cadEntrada','logoEntrada','normalFlip','lambda','theta','N','W','pupilRadius','D','eyeDist','logoW', ...
     'seed','iterConv','iterOpt','capture0','capture','score0','score1','bestDepth', ...
     'adjErr','fitRMS','radius','phaseStep','curvedValid','curvedCapture','curvedScore','compResidual'));
 end
