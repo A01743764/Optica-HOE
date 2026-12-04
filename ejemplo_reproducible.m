@@ -27,7 +27,7 @@ imwrite(im,logoFile);
 fprintf('Entradas SINTETICAS generadas en %s\n',folder);
 out='';
 if ejecutar
-    out=HOE_Final_R1(cadFile,logoFile,1,fullfile(folder,'resultados'));
+    out=HOE_Final_R1(cadFile,logoFile,1,fullfile(folder,'resultados'),'SINTETICO: paraboloide y objetivo HO de prueba');
     fprintf('Resultado SINTETICO (no Vitro): %s\n',out);
 end
 end
