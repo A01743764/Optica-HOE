@@ -37,6 +37,7 @@ f=fopen(fullfile(out,'resumen_resultados.txt'),'wt','n','UTF-8');
 assert(f>=0,'No se pudo guardar el resumen en %s.',out);
 cerrar=onCleanup(@() fclose(f));
 fprintf(f,'HOE reflectivo | %s\n',s.origen);
+if isfield(s,'tipoDatos'), fprintf(f,'Procedencia: %s\nCAD: %s | objetivo: %s\n',s.tipoDatos,s.cadEntrada,s.logoEntrada); end
 fprintf(f,'Longitud de onda %.0f nm | incidencia %.1f grados | malla %d x %d\n', ...
     s.lambda*1e9,rad2deg(s.theta),s.N,s.N);
 fprintf(f,'HOE %.1f x %.1f mm | pupila %.1f mm | logo %.1f mm\n', ...
