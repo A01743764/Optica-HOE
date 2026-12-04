@@ -2,55 +2,56 @@
 
 Prototipo numérico de un elemento óptico holográfico reflectivo para reconstruir el logo de Vitro a 2 m del observador, con geometría CAD del parabrisas.
 
-## Versión final — ejecución
+## RFinal.1
 
-Usar MATLAB Online o una instalación de MATLAB compatible con `stlread` (devuelve una triangulación), `xline` y `savefig` (se recomienda R2018b o posterior).
-
-Colocar estos tres archivos en la misma carpeta:
-
-- `HOE_Final.m` — programa autónomo.
-- `parabrisas.stl` — CAD del vidrio, coordenadas en mm.
-- `logo.png` — el mismo logo claro sobre fondo oscuro de las pruebas.
-
-Ejecutar:
+Abrir el repositorio en MATLAB Online o en MATLAB R2018b o posterior con Java habilitado. Conservar juntos `HOE_Final_R1.m`, `visualizar_HOE_Final.m`, `hoe_final_geometria.m` y `hoe_final_resultados.m`. Colocar copias locales del STL original en milímetros como `parabrisas.stl` y del PNG original claro sobre fondo negro como `logo.png`. El repositorio excluye ambos archivos de entrada y los resultados generados.
 
 ```matlab
-HOE_Final
+out = HOE_Final_R1;
+% Con rutas explícitas y el signo de la normal hacia el habitáculo
+out = HOE_Final_R1('ruta/parabrisas.stl','ruta/logo.png',-1);
 ```
 
-No requiere ejecutar las revisiones anteriores ni conservar sus archivos MAT. El CAD se ajusta de nuevo en cada ejecución. También acepta rutas mediante `HOE_Final(cadFile,logoFile)`.
+La simulación conserva 532 nm, 30° de incidencia, HOE de 20 × 20 mm, pupila de 5 mm, logo de 50 mm, malla 2048 × 2048, semilla 7 y 40 iteraciones convencionales más 40 con pupila. El ojo queda a 600 mm del HOE y el plano virtual a 1400 mm del HOE, a 2000 mm del ojo.
 
-## Parámetros definitivos
+### Orientación del parabrisas
 
-532 nm, incidencia 30°, HOE 20 × 20 mm, pupila de 5 mm, ojo a 600 mm del HOE, plano virtual 1400 mm detrás del HOE (2 m desde el ojo), logo de 50 mm de ancho, malla 2048 × 2048, semilla 7, 40 iteraciones convencionales y 40 de optimización con pupila.
+RFinal deriva la normal del orden de los vértices del triángulo cercano al centro del CAD. Para el STL local de Vitro, el signo histórico situaba el ojo y la iluminación por encima de todo el vidrio en el eje Z. Con Z hacia arriba, la inclinación del parabrisas es coherente con el habitáculo en el lado de la normal hacia +X y −Z. RFinal.1 adopta `normalFlip=-1` con esa hipótesis. Usar `+1` si se confirma que la normal del triángulo ya apunta al interior en el montaje. El STL carece de referencias del habitáculo, así que la elección queda indicada en el resumen y en las figuras.
 
-## Estructura del código
+El STL y la cara local de ajuste conservan sus coordenadas de origen. Cuando cambia el signo, los ejes locales x y z invierten su sentido y la base conserva determinante +1. El ajuste usa los mismos puntos del vidrio y transforma la altura según `h_nueva(x,y) = -h_original(-x,y)`. El ojo y la fuente quedan en +z local y el plano virtual en −z. El salto de fase usa las componentes normales de los vectores incidente y difractado, y el código comprueba el residuo de la compensación ideal.
 
-1. Lectura y ajuste local del CAD.
-2. Parámetros y preparación del logo.
-3. Propagación de Fresnel.
-4. Diseño iterativo de fase: Gerchberg-Saxton y optimización con pupila.
-5. Barrido axial.
-6. Compensación ideal de fase por curvatura.
-7. Guardado de resultados.
-8. Figuras ligeras sin transparencias ni texturas 3D.
+### Figuras y resultados
 
-## Archivos generados
+Cada ejecución guarda primero `datos_HOE.mat` y `resumen_resultados.txt` en `resultados_Final_R1/historial/AAAAMMDD_HHMMSS/`. La exportación incluye 11 PNG de 3200 × 1800 píxeles a 300 DPI, PDF vectorial para profundidad y optimización y FIG para las cuatro vistas geométricas. `resultados_Final_R1/ultima_ejecucion/` recibe una copia al completar todas las exportaciones. Si el dibujo se interrumpe, el historial conserva los datos y el resumen registra el problema.
 
-En `resultados_Final/`:
+Los PNG siguen el orden de reconstrucción, comparación óptica, fase, profundidad, optimización, curvatura, isométrica, lateral, conductor, alambre y detalle del logo desde la pupila. Las vistas 3D están a escala. Las líneas continuas representan trayectorias físicas de referencia y las discontinuas prolongaciones virtuales. La cámara del conductor muestra la geometría desde el ojo. El detalle del logo usa la intensidad calculada desde la pupila.
 
-- `datos_HOE.mat` (se guarda antes de generar gráficos).
-- `reconstruccion.png`, `profundidad.png`, `curvatura.png`.
-- `prototipo_3D.png`, `prototipo_3D.fig`.
-- `geometria_3D.png`, `geometria_3D.fig`, `logo_observado.png`.
+```matlab
+openfig(fullfile(out,'07_prototipo_isometrico.fig'),'visible');
+```
 
-## Comprobación
+El exportador utiliza [`exportgraphics` con tamaño de salida](https://www.mathworks.com/help/matlab/ref/exportgraphics.html) desde R2025a y `print` como alternativa para conservar el formato 16:9. Mantener locales el CAD y las figuras que lo incorporan salvo autorización para compartirlos.
 
-La R3 de 50 mm ejecutada en MATLAB Online mostró captura de 37.68 %, similitud de amplitud de 0.901 y máximo axial a 2.00 m. Son valores de referencia redondeados, no resultados ya verificados de RFinal. Comparar la salida nueva con ellos usando los mismos archivos. RFinal conserva el núcleo óptico de R3 y el ajuste geométrico de R2, pero todavía requiere una ejecución de comprobación en MATLAB.
+### Regenerar las figuras
 
-## Alcance y limitaciones
+```matlab
+% Usa el MAT de ultima_ejecucion y parabrisas.stl
+visualizar_HOE_Final
 
-Modelo escalar idealizado de fase reflectiva en aire. No calcula refracción multicapa, eficiencia de difracción volumétrica ni fabricabilidad. La compensación de curvatura es una cancelación algebraica ideal, no validación independiente. Si el paso de fase supera pi, se omite la predicción cuantitativa del caso sin compensar. La malla STL se simplifica solamente para dibujar; comprobar orientación, unidades y que los puntos del ajuste pertenecen al vidrio. La captura es potencia relativa del campo ideal que entra en la pupila, no eficiencia de un dispositivo real. La gráfica 3D es geométrica; la imagen del logo procede de la reconstrucción numérica, con gamma de presentación. No publicar el CAD del socio formador sin permiso.
+% Usa datos ya calculados y guarda las figuras junto al MAT, en figuras_Final_R1
+visualizar_HOE_Final('ruta/datos_HOE.mat','ruta/parabrisas.stl');
+
+% También acepta un MAT de R3 que corresponda al mismo STL
+visualizar_HOE_Final('resultados_HOE_R3_50mm/datos_HOE.mat','parabrisas.stl');
+```
+
+Se puede indicar la carpeta de destino como tercer argumento. RFinal.1 verifica la huella SHA-256 del STL frente al MAT. Para R3, que carece de esa huella, compara el origen, la base y la fase por curvatura del CAD con los datos guardados. Si coinciden, las vistas usan la orientación histórica. El MAT estándar de R3 omite la imagen de intensidad curva sin compensar. Su panel muestra las métricas si el muestreo es válido. El visualizador indica los archivos o variables requeridos cuando faltan.
+
+### Verificación y alcance
+
+Referencia R3 para 50 mm: captura relativa de 37.68 %, similitud de amplitud de 0.901 y pico a 2.00 m. Una reproducción independiente en Python con el STL y el PNG locales obtuvo 37.6784 %, 0.900817 y 2.00 m. El ajuste local tuvo un RMS de 2.975 µm y la compensación ideal un residuo relativo de 3.97 × 10⁻¹⁴. Las imágenes de esa verificación se guardaron localmente en `Imagenes_Presentacion/`. Queda pendiente validar la salida gráfica de MATLAB Online y cotejar el archivo PNG con la ejecución original de R3.
+
+El modelo usa propagación escalar en aire, compensación idealizada y una sola pantalla de fase. La captura mide potencia relativa de la simulación. Cuando el paso de fase por curvatura supera π, se omite el caso sin compensar por submuestreo. `HOE_Final.m` se conserva como respaldo de RFinal y las revisiones anteriores permanecen en el repositorio.
 
 ## Historial de desarrollo
 
