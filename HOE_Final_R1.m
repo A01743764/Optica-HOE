@@ -1,4 +1,4 @@
-function out=HOE_Final_R1(cadFile,logoFile,normalFlip)
+function out=HOE_Final_R1(cadFile,logoFile,normalFlip,outputRoot)
 % Simulacion escalar del HOE de 50 mm. El STL original se lee en mm.
 % El signo -1 orienta hacia abajo y hacia +X en el STL local de Vitro.
 % Usar +1 si el montaje confirma que el habitaculo esta del otro lado.
@@ -7,14 +7,15 @@ if nargin<1 || isempty(cadFile), cadFile=fullfile(root,'parabrisas.stl'); end
 if nargin<2 || isempty(logoFile), logoFile=fullfile(root,'logo.png'); end
 if nargin<3, normalFlip=-1; end
 assert(exist(logoFile,'file')==2,'Falta el PNG original del logo: %s',logoFile);
-out=simular(root,cadFile,logoFile,normalFlip);
+if nargin<4 || isempty(outputRoot), outputRoot=fullfile(root,'resultados_Final_R1'); end
+out=simular(outputRoot,cadFile,logoFile,normalFlip);
 matFile=fullfile(out,'datos_HOE.mat');
 visualizar_HOE_Final(matFile,cadFile,out);
 hoe_final_resultados('publicar',out);
 fprintf('Resultados completos en %s\n',out);
 end
 
-function out=simular(root,cadFile,logoFile,normalFlip)
+function out=simular(outputRoot,cadFile,logoFile,normalFlip)
 % Ajustar antes de las FFT. El ajuste se valida con el CAD en la visualizacion.
 logoMM=50;
 lambda=532e-9; W=0.020; N=2048;
@@ -163,7 +164,7 @@ fprintf('Residuo compensacion ideal %.3g\n',compResidual);
 if ~curvedValid, warning('Curvatura sin compensar submuestreada; no se reporta perdida cuantitativa.'); end
 
 %% 7. Guardar datos antes de abrir graficos
-out=hoe_final_resultados('crear',fullfile(root,'resultados_Final_R1'));
+out=hoe_final_resultados('crear',outputRoot);
 save(fullfile(out,'datos_HOE.mat'),'lambda','W','N','dx','D','eyeDist','theta','logoW','logoH','x','xv','xe','T','Te','phi','phiComp','I','Ie','Ie0','err','history','capture0','capture','score0','score1','depths','axial','axial0','bestDepth','adjErr','R','center','phaseStep','curvedValid','curvedScore','curvedCapture','compResidual','coeff','radius','fitRMS','qfit','h','Ic','pupilRadius','cadSHA','normalFlip','origen','seed','iterConv','iterOpt');
 hoe_final_resultados('resumen',out,load(fullfile(out,'datos_HOE.mat'), ...
     'origen','normalFlip','lambda','theta','N','W','pupilRadius','D','eyeDist','logoW', ...
