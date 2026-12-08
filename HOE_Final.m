@@ -1,23 +1,31 @@
-function HOE_Final(cadFile,logoFile)
+function HOE_Final_Geometria(cadFile,logoFile,Pinterior)
+% Revision exclusivamente geometrica. Pinterior es opcional, en metros.
+% Sin Pinterior se invierte la normal original, segun la captura reportada.
+% Con Pinterior se orienta la normal hacia un punto conocido del habitaculo.
 % RFinal: simulacion escalar de un HOE reflectivo sobre parabrisas.
-% Ejecutar HOE_Final con parabrisas.stl y logo.png junto a este archivo.
-% HOE_Final('ruta/parabrisas.stl','ruta/logo.png') tambien es valido.
+% Ejecutar HOE_Final_Geometria con parabrisas.stl y logo.png junto a este archivo.
+% HOE_Final_Geometria('ruta/parabrisas.stl','ruta/logo.png') tambien es valido.
 % No necesita scripts ni resultados MAT de revisiones anteriores.
 % Conserva el algoritmo y parametros de R3 (50 mm).
 % Todas las distancias en SI, salvo entrada STL en mm.
 root=fileparts(mfilename('fullpath'));
 if nargin<1, cadFile=fullfile(root,'parabrisas.stl'); end
 if nargin<2, logoFile=fullfile(root,'logo.png'); end
+if nargin<3, Pinterior=[]; end
+if ~isempty(Pinterior)
+    validateattributes(Pinterior,{'numeric'},{'real','finite','vector','numel',3});
+    Pinterior=reshape(Pinterior,1,3);
+end
 assert(exist(cadFile,'file')==2,'Falta parabrisas.stl.');
 assert(exist(logoFile,'file')==2,'Falta logo.png.');
-out=fullfile(root,'resultados_Final'); if ~exist(out,'dir'), mkdir(out); end
+out=fullfile(root,'resultados_Final_Geometria'); if ~exist(out,'dir'), mkdir(out); end
 logoMM=50;
 fprintf('HOE Final: logo 50 mm, imagen virtual a 2 m.\n');
 % Ajuste local antes de las FFT: detectar problemas de CAD al inicio.
 tr=stlread(cadFile); Pcad=tr.Points*1e-3; faces=tr.ConnectivityList;
-[R,center,coeff,radius,fitRMS,qfit]=ajusteCAD(Pcad,faces,0.020);
+[R,center,coeff,radius,fitRMS,qfit]=ajusteCAD(Pcad,faces,0.020,Pinterior);
 fprintf('CAD: %d puntos de ajuste, radio %.1f mm, RMS %.2f um.\n',size(qfit,1),radius*1e3,fitRMS*1e6);
-%% 1. Parametros fisicos y malla numerica
+%%\ 1. Parametros fisicos y malla numerica
 lambda=532e-9; k=2*pi/lambda; W=0.020; N=2048;
 dx=W/N; x=(-N/2:N/2-1)*dx; [X,Y]=meshgrid(x);
 D=1.4; eyeDist=0.6; pupilRadius=0.0025; theta=30*pi/180;
@@ -31,7 +39,7 @@ C2=exp(-1i*k*(XV.^2+YV.^2)/(2*D));
 F=@(u) C2.*(fftshift(ifft2(ifftshift(C1.*u)))*N);
 B=@(u) conj(C1).*(fftshift(fft2(ifftshift(conj(C2).*u)))/N);
 A=double(abs(X)<W/2 & abs(Y)<W/2);
-%% 2. Imagen objetivo (mismo procesamiento que R3)
+%%\ 2. Imagen objetivo (mismo procesamiento que R3)
 [im,map,alpha]=imread(logoFile);
 if ~isempty(map), im=reshape(map(double(im)+1,:),[size(im,1),size(im,2),3]); end
 if isinteger(im), im=double(im)/double(intmax(class(im))); else, im=double(im); end
@@ -48,7 +56,7 @@ assert(logoH<=0.75*N*dv,'El logo no cabe en el plano virtual con el ancho fijado
 T=interp2(linspace(-logoW/2,logoW/2,size(im,2)), ...
     linspace(-logoH/2,logoH/2,size(im,1)),flipud(im),XV,YV,'nearest',0);
 T=max(T,0); T=T/max(T(:)); target=sqrt(T); target=target*norm(A(:))/norm(target(:));
-%% 3. Propagacion de Fresnel entre HOE, pupila y plano virtual
+%%\ 3. Propagacion de Fresnel entre HOE, pupila y plano virtual
 % Se calcula solamente el campo necesario para el ojo; el adjunto
 % permite devolver la informacion de la imagen al plano del holograma.
 pidx=find(abs(x)<=pupilRadius);
@@ -78,7 +86,7 @@ la=L(a); lb=Lt(b); lhs=sum(conj(la(:)).*b(:)); rhs=sum(conj(a(:)).*lb(:));
 adjErr=abs(lhs-rhs)/max([abs(lhs),abs(rhs),eps]);
 assert(adjErr<1e-8,'Fallo prueba de adjunto.');
 clear a b la lb
-%% 4. Diseno de fase: Gerchberg-Saxton y optimizacion con pupila
+%%\ 4. Diseno de fase: Gerchberg-Saxton y optimizacion con pupila
 rng(7); U=A.*exp(2i*pi*rand(N)); err=zeros(40,1);
 for it=1:40
     if mod(it,10)==0, fprintf('Diseno convencional %d/40\n',it); end
@@ -111,7 +119,7 @@ Ueye=pupil.*P(U); capture=sum(abs(Ueye(:)).^2)/sum(abs(U(:)).^2);
 Ve=Fe(Ueye); Ie=abs(Ve).^2; Ie=Ie/max(max(Ie(:)),eps);
 Ie0=abs(Ve0).^2; Ie0=Ie0/max(max(Ie0(:)),eps);
 score1=scoreAmplitude(Ve,te);
-%% 5. Validacion de profundidad: comparar en coordenadas fisicas
+%%\ 5. Validacion de profundidad: comparar en coordenadas fisicas
 depths=1.4:0.05:2.6; axial=zeros(size(depths)); axial0=axial;
 for j=1:numel(depths)
     z=depths(j); zz=lambda*z/W; xxz=(-N/2:N/2-1)*zz;
@@ -128,7 +136,7 @@ fprintf('Prueba adjunto: %.3g\n',adjErr);
 fprintf('Captura R0 / R1: %.4f / %.4f %%\n',100*capture0,100*capture);
 fprintf('Similitud amplitud pupila R0 / R1: %.4f / %.4f\n',score0,score1);
 fprintf('Profundidad de maxima similitud en barrido: %.3f m\n',bestDepth);
-%% 6. Curvatura y compensacion ideal de fase
+%%\ 6. Curvatura y compensacion ideal de fase
 h=coeff(2)*X/radius+coeff(3)*Y/radius+ ...
     coeff(4)*(X/radius).^2+coeff(5)*X.*Y/radius^2+coeff(6)*(Y/radius).^2;
 delta=-k*(1+cos(theta))*h;
@@ -152,11 +160,11 @@ fprintf('Paso fase curva %.3f rad; caso curvo cuantitativo: %d\n',phaseStep,curv
 fprintf('Residuo compensacion ideal %.3g\n',compResidual);
 if ~curvedValid, warning('Curvatura sin compensar submuestreada; no se reporta perdida cuantitativa.'); end
 
-%% 7. Guardar datos antes de dibujar las figuras
+%%\ 7. Guardar datos antes de dibujar las figuras
 save(fullfile(out,'datos_HOE.mat'),'lambda','W','N','dx','D','eyeDist','theta','logoW','logoH','x','xv','xe','T','Te','phi','phiComp','I','Ie','Ie0','err','history','capture0','capture','score0','score1','depths','axial','axial0','bestDepth','adjErr','R','center','phaseStep','curvedValid','curvedScore','curvedCapture','compResidual','coeff','radius','fitRMS','qfit','h','Ic','pupilRadius');
 % Liberar matrices de trabajo grandes antes de abrir graficos.
 clear F B P Pt L Lt Fe Be Hprop C1 C2 Ceye Ceout U U0 Ueye eye0 best g v vh V Ve Ve0 XV YV XE YE XZ YZ tz chirp vz vz0 target th te pupil A delta
-%% 8. Resultados opticos y visualizacion ligera
+%%\ 8. Resultados opticos y visualizacion ligera
 limx=logoW*600; limy=max(logoH*650,logoW*200);
 fig=figure('Color','w','Name','HOE Final - Reconstruccion','Position',[50 50 1200 700]);
 subplot(2,3,1); showImage(xe,Te,limx,limy,'Logo objetivo');
@@ -185,26 +193,60 @@ fprintf('Resultados guardados en %s\n',out);
 fprintf('Modelo escalar ideal: sin refraccion multicapa ni eficiencia volumetrica.\n');
 end
 
-%% Funciones auxiliares
-function [R,center,coeff,radius,fitRMS,qfit]=ajusteCAD(V,faces,W)
-% Misma seleccion de cara que R1, mismo ajuste cuadratico de R2.
+%%\ Funciones auxiliares
+function [R,center,coeff,radius,fitRMS,qfit]=ajusteCAD(V,faces,W,Pinterior)
+% Conservar la region central original; corregir lado del habitaculo.
 cent=(V(faces(:,1),:)+V(faces(:,2),:)+V(faces(:,3),:))/3;
 targetCAD=(min(V)+max(V))/2;
 [~,j]=min(sum((cent-targetCAD).^2,2)); center=cent(j,:);
-n=cross(V(faces(j,2),:)-V(faces(j,1),:),V(faces(j,3),:)-V(faces(j,1),:));
-assert(norm(n)>0,'Triangulo degenerado.'); n=n/norm(n);
+raw=cross(V(faces(:,2),:)-V(faces(:,1),:), ...
+          V(faces(:,3),:)-V(faces(:,1),:),2);
+raw=raw./max(sqrt(sum(raw.^2,2)),eps);
+n=raw(j,:); assert(norm(n)>0,'Triangulo degenerado.');
+if isempty(Pinterior)
+    n=-n; % Correccion por la orientacion observada en las capturas.
+    warning('Normal original invertida. Confirmar visualmente el lado interior o proporcionar Pinterior.');
+else
+    assert(abs(dot(n,Pinterior-center))>1e-9,'Pinterior no define el lado del vidrio.');
+    if dot(n,Pinterior-center)<0, n=-n; end
+end
+% Intersectar la recta normal con caras locales del vidrio. Si hay dos
+% superficies, elegir la interseccion mas cercana al lado del habitaculo.
+% No se presupone el espesor ni el sentido de las normales del STL.
+origin=center; inward=n;
+candidates=find(abs(raw*inward.')>0.8);
+% Filtrar por caja de cada triangulo en coordenadas globales.
+lo=min(min(V(faces(candidates,1),:),V(faces(candidates,2),:)),V(faces(candidates,3),:));
+hi=max(max(V(faces(candidates,1),:),V(faces(candidates,2),:)),V(faces(candidates,3),:));
+reach=0.09*abs(inward)+1e-9;
+candidates=candidates(all(hi>=origin-reach & lo<=origin+reach,2));
+bestT=-inf; bestJ=j;
+for ii=1:numel(candidates)
+    f=candidates(ii); a=V(faces(f,1),:);
+    e1=V(faces(f,2),:)-a; e2=V(faces(f,3),:)-a;
+    M=[inward.' -e1.' -e2.'];
+    if rcond(M)<1e-12, continue; end
+    q=M\(a-origin).';
+    if q(2)>=-1e-9 && q(3)>=-1e-9 && q(2)+q(3)<=1+1e-9 ...
+            && abs(q(1))<0.09 && q(1)>bestT
+        bestT=q(1); bestJ=f;
+    end
+end
+assert(isfinite(bestT),'No se encontro una cara local del vidrio.');
+j=bestJ; center=origin+bestT*inward;
+n=raw(j,:); if dot(n,inward)<0, n=-n; end
+if ~isempty(Pinterior)
+    assert(dot(n,Pinterior-center)>0,'Revisar Pinterior y cara seleccionada.');
+end
 ref=[0 0 1]; if abs(dot(ref,n))>0.95, ref=[0 1 0]; end
 u=cross(ref,n); u=u/norm(u); v=cross(n,u); R=[u;v;n];
-% Verificar visualmente que la normal apunta al lado del habitaculo.
 v=(V-center)*R';
-p1=v(faces(:,1),:); p2=v(faces(:,2),:); p3=v(faces(:,3),:);
-normals=cross(p2-p1,p3-p1,2);
-normals=normals./max(sqrt(sum(normals.^2,2)),eps);
-c=(p1+p2+p3)/3;
-% Seleccionar caras de la misma orientacion y cercanas en altura.
-% Evitar mezclar superficies opuestas del laminado.
-good=normals(:,3)>0.8;
-if nnz(good)<6, good=normals(:,3)<-0.8; end
+c=(v(faces(:,1),:)+v(faces(:,2),:)+v(faces(:,3),:))/3;
+% Mantener el sentido de triangulacion de la cara seleccionada, incluso
+% si la normal fisica hacia el habitaculo tiene el signo contrario.
+good=(raw*raw(j,:).')>0.8;
+fprintf('Geometria: cara %d, centro [%.4f %.4f %.4f] m\n',j,center);
+fprintf('Normal hacia habitaculo [%.5f %.5f %.5f]\n',n);
 fitOK=false;
 for radius=[0.025 0.04 0.06 0.09]
     use=good & hypot(c(:,1),c(:,2))<=radius & abs(c(:,3))<0.004;
@@ -244,13 +286,16 @@ end
 
 function visualizarFinal(out,V,F)
 s=load(fullfile(out,'datos_HOE.mat'),'R','center','W','D','eyeDist','theta','logoW','logoH','xe','Ie','capture','score1','bestDepth');
+dibujarSeccion(out,V,F,s);
 % Reducir solo la malla de PRESENTACION, no la geometria de calculo.
 if size(F,1)>8000
     [F,V]=reducepatch(F,V,8000);
 end
 world=@(p) p*s.R+s.center;
 E=world([0 0 s.eyeDist]); H=world([0 0 0]); Q=world([0 0 -s.D]);
-S=world(-.5*[sin(s.theta) 0 -cos(s.theta)]);
+S=world([-.5*sin(s.theta) 0 .5*cos(s.theta)]); % mismo angulo y distancia originales
+assert(dot(E-H,s.R(3,:))>0 && dot(S-H,s.R(3,:))>0 && ...
+       dot(Q-H,s.R(3,:))<0,'Geometria de lados inconsistente.');
 ix=find(abs(s.xe)<=.6*s.logoW); iy=find(abs(s.xe)<=.7*s.logoH);
 % Remuestreo de intensidad para dibujo, sin texturas ni transparencia.
 nx=min(160,numel(ix)); ny=min(80,numel(iy));
@@ -270,7 +315,7 @@ patch(ax,q(:,1),q(:,2),q(:,3),[.05 .6 .2]);
 ray(ax,S,H,[.85 .5 .1],'-'); ray(ax,H,E,[.1 .3 .85],'-'); ray(ax,H,Q,[.1 .3 .85],'--');
 scatter3(ax,p(:,1),p(:,2),p(:,3),5,colors,'filled');
 plot3(ax,E(1),E(2),E(3),'ko','MarkerFaceColor','k');
-text(ax,E(1),E(2),E(3),' Ojo'); text(ax,H(1),H(2),H(3),' HOE'); text(ax,S(1),S(2),S(3),' Iluminacion'); text(ax,Q(1),Q(2),Q(3),' Imagen virtual');
+text(ax,E(1),E(2),E(3),' Ojo (habitaculo)'); text(ax,H(1),H(2),H(3),' HOE'); text(ax,S(1),S(2),S(3),' Iluminacion'); text(ax,Q(1),Q(2),Q(3),' Imagen virtual (exterior)');
 xlabel(ax,'X (m)'); ylabel(ax,'Y (m)'); zlabel(ax,'Z (m)');
 title(ax,'Sistema a escala real (CAD opaco para dibujo)'); view(ax,[1.3 0.8 0.65]*s.R);
 axis(ax,'tight'); camproj(ax,'orthographic');
@@ -293,7 +338,7 @@ ax=axes(fig2); hold(ax,'on'); grid(ax,'on'); axis(ax,'equal');
 patch(ax,'Faces',F,'Vertices',V,'FaceColor','none','EdgeColor',[.7 .8 .85]);
 scatter3(ax,p(:,1),p(:,2),p(:,3),5,colors,'filled');
 ray(ax,S,H,[.85 .5 .1],'-'); ray(ax,H,E,[.1 .3 .85],'-'); ray(ax,H,Q,[.1 .3 .85],'--');
-text(ax,E(1),E(2),E(3),' Ojo'); text(ax,Q(1),Q(2),Q(3),' Imagen virtual a 2 m');
+text(ax,E(1),E(2),E(3),' Ojo (habitaculo)'); text(ax,Q(1),Q(2),Q(3),' Imagen virtual a 2 m');
 xlabel(ax,'X (m)'); ylabel(ax,'Y (m)'); zlabel(ax,'Z (m)'); title(ax,'Geometria y logo virtual a escala real');
 view(ax,[1.3 0.8 0.65]*s.R); axis(ax,'tight'); camproj(ax,'orthographic'); drawnow;
 saveas(fig2,fullfile(out,'geometria_3D.png')); savefig(fig2,fullfile(out,'geometria_3D.fig'));
@@ -301,3 +346,43 @@ end
 function ray(ax,a,b,c,style)
 plot3(ax,[a(1) b(1)],[a(2) b(2)],[a(3) b(3)],style,'Color',c,'LineWidth',1.5);
 end
+
+function dibujarSeccion(out,V,F,s)
+% Corte real del STL por y_local=0 (plano de incidencia).
+v=(V-s.center)*s.R';
+y=v(:,2); yf=reshape(y(F),size(F));
+ids=find(min(yf,[],2)<=0 & max(yf,[],2)>=0);
+xx=[]; zz=[];
+for j=ids.'
+    t=v(F(j,:),:); pts=[];
+    for e=1:3
+        a=t(e,:); b=t(mod(e,3)+1,:);
+        if abs(a(2))<1e-12, pts(end+1,:)=a; end %#ok<AGROW>
+        if a(2)*b(2)<0
+            pts(end+1,:)=a-a(2)/(b(2)-a(2))*(b-a); %#ok<AGROW>
+        end
+    end
+    if size(pts,1)>=2
+        xx=[xx;pts(:,1);NaN]; zz=[zz;pts(:,3);NaN]; %#ok<AGROW>
+    end
+end
+fig=figure('Color','w','Name','HOE - Corte geometrico local');
+ax=axes(fig); hold(ax,'on'); grid(ax,'on'); axis(ax,'equal');
+plot(ax,zz,xx,'Color',[.35 .65 .8],'LineWidth',2,'DisplayName','Corte CAD');
+plot(ax,[0 0],[-s.W/2 s.W/2],'g','LineWidth',4,'DisplayName','HOE tangente');
+S=[-.5*sin(s.theta) .5*cos(s.theta)];
+plot(ax,[S(2) 0],[S(1) 0],'-','Color',[.85 .5 .1],'LineWidth',1.8,'DisplayName','Incidencia');
+plot(ax,[0 s.eyeDist],[0 0],'b-','LineWidth',1.8,'DisplayName','Salida hacia ojo');
+plot(ax,[0 -s.D],[0 0],'b--','LineWidth',1.8,'DisplayName','Prolongacion virtual');
+plot(ax,s.eyeDist,0,'ko','MarkerFaceColor','k','HandleVisibility','off');
+plot(ax,-s.D,0,'go','MarkerFaceColor','g','HandleVisibility','off');
+plot(ax,S(2),S(1),'o','Color',[.85 .5 .1],'HandleVisibility','off');
+text(ax,s.eyeDist,0,' Ojo (0.6 m)'); text(ax,-s.D,0,' Imagen virtual');
+text(ax,S(2),S(1),' Fuente (30 grados)');
+xlabel(ax,'z local (m): exterior negativo / habitaculo positivo'); ylabel(ax,'x local (m)');
+title(ax,'Corte del parabrisas y trayectoria central ideal'); legend(ax,'Location','best');
+saveas(fig,fullfile(out,'corte_geometrico.png'));
+end
+
+%[appendix]{"version":"1.0"}
+%---
