@@ -1,0 +1,231 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[english]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{microtype,amsmath,amssymb,graphicx,booktabs,tabularx,array,xcolor,caption,fancyhdr,titlesec,float}
+\usepackage{hyperref}
+\definecolor{industrial}{HTML}{263746}
+\definecolor{accent}{HTML}{A64B26}
+\definecolor{graytext}{HTML}{626B73}
+\hypersetup{colorlinks=true,linkcolor=industrial,citecolor=industrial,urlcolor=industrial,pdftitle={Simulation of a holographic optical element integrated into laminated glass}}
+\titleformat{\section}{\Large\bfseries\color{industrial}}{\thesection.}{.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{industrial}}{\thesubsection.}{.6em}{}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small Technical report}\fancyhead[R]{\small Integrated holographic optics}
+\fancyfoot[L]{\small Tecnol\'ogico de Monterrey -- Vitro}\fancyfoot[R]{\thepage}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\graphicspath{{figures/}}
+\newcommand{\fig}[4]{\begin{figure}[H]\centering\includegraphics[width=#2,height=#3,keepaspectratio]{#1}\caption{#4}\end{figure}}
+\newcommand{\placeholder}[1]{\textcolor{graytext}{\textit{[#1]}}}
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}\centering
+\noindent
+\begin{minipage}[c]{0.12\textwidth}
+    \IfFileExists{logo_tec.png}{\includegraphics[width=\linewidth]{logo_tec.png}}{\IfFileExists{figures/logo_tec.png}{\includegraphics[width=\linewidth]{figures/logo_tec.png}}{}}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.84\textwidth}
+    \centering
+    {\normalsize \textbf{Instituto Tecnológico y de Estudios Superiores de Monterrey}}\\
+    {\normalsize Campus Monterrey}\\
+    {\normalsize Escuela de Ingeniería y Ciencias}
+\end{minipage}
+
+\vspace{0.4cm}
+\hrule
+
+\vspace{2.5cm}
+{\large \textbf{Simulación de un elemento óptico holográfico integrado en vidrio laminado}}\\[0.3cm]
+{\large Investigación y propuesta de solución}
+\vspace{0.5cm}
+\\{\textbf{Socio formador: \\VITRO -- Dra. Anel Garza Rivera}}
+\vspace{0.5cm}
+\\{\normalsize \textbf{Análisis de fenómenos ópticos}}
+
+\vspace{1cm}
+
+{\normalsize \textbf{Integrantes:}}\\
+Agatha Adaluz Liewald Suárez \textbar{} A00841137\\
+Jesús Oscar Flores Cota \textbar{} A01743764\\
+Paul Isaac Ramirez Ortega \textbar{} A00842884\\
+María Fernanda Ballina Díaz \textbar{} A01669632\\
+Mililani Guadalupe Varela Lugardo \textbar{} A01254102\\
+Carolina Navarro Barrón \textbar{} A00839486\\
+
+\vspace{1cm}
+
+{\normalsize \textbf{Docentes:}}\\
+Adad Yepiz Escalante\\
+Raúl Ignacio Hernández Aranda\\
+
+\vspace{1cm}
+
+{\normalsize \textbf{Grupo:}} 601
+
+\vspace{1cm}
+
+{\normalsize \textbf{Fecha:}}\\
+Diciembre de 2026
+
+\vfill
+\end{titlepage}
+\pagenumbering{arabic}
+\section*{Executive summary}
+Vitro's challenge is to design an optical element embedded in laminated glass that reconstructs a virtual image under fixed illumination and observation conditions. A reflective holographic optical element (HOE) was designed for 532 nm illumination at $30^\circ$, a $20\times20$ mm aperture and a 50 mm-wide logo. The original phase-only design was extended using the nominal windshield STEP geometry, Fresnel interface transmission, a central volume-grating model and angular-spectrum propagation through the inner glass.
+
+The integrated precompensated design achieved a maximum amplitude similarity of 0.900786 at 2.000 m from the observer and an estimated useful energy fraction of 29.379\% of the reference incident power. Without compensation, the corresponding values were 0.461311 at the target plane, 10.980\% useful energy, and a best-similarity distance of 1.650 m. The compensated result satisfies the team's numerical acceptance criteria. These are simulation results, not measurements of optical efficiency or evidence of a manufacturable hologram. A controlled recording and laminated-coupon experiment is recommended before implementation.
+\section{Context, objectives and scope}
+A curved windshield alters a holographic wavefront and could shift or distort the virtual image. The partner requires a defined wavelength, illumination direction, HOE area and observer position, with an image at 2 m. The team chose the parameters listed in Table~\ref{tab:design}, including the logo and acceptance ranges, which are not additional Vitro specifications. The model targets one fixed observer, not a full automotive eyebox.
+\begin{table}[H]\centering\caption{Design inputs and team-defined acceptance criteria.}\label{tab:design}
+\small\begin{tabularx}{\linewidth}{@{}X l X@{}}\toprule
+Parameter & Nominal value & Basis\\\midrule
+Wavelength / external incidence & 532 nm / $30^\circ$ & Team design\\
+HOE / logo width / pupil diameter & $20\times20$ mm / 50 mm / 5 mm & Team design\\
+Observer / virtual plane & $+0.6$ / $-1.4$ m & Relative to inner glass surface\\
+Virtual image distance & 2.00 m & Partner requirement\\
+Depth acceptance & $2.00\pm0.05$ m & Team criterion\\
+Amplitude similarity / useful energy & $\ge0.85$ / $\ge26.57\%$ & Team criteria, with an energy threshold that is 90\% of nominal volumetric budget\\\bottomrule
+\end{tabularx}\end{table}
+\section{Selected solution}
+We chose a reflective HOE because both the illumination source and observer are on the cabin side, while the image must appear beyond the glass. A transmissive configuration would require a different illumination geometry. A surface-mounted film is a useful optical reference but does not address the proposed integration into the laminate. We therefore place the active film between the inner glass and the interlayer (Figure~\ref{fig:system}).
+
+We use a phase-only inverse design to reconstruct the logo. A scalar propagation model resolves the 20 mm aperture without requiring a full electromagnetic mesh of the submicrometer grating. The STEP surface supplies the geometric phase correction, while a central coupled-wave model estimates diffraction efficiency separately. This choice reduces computational cost at the expense of not resolving the local volumetric response of the image hologram.
+\begin{figure}[H]\centering\includegraphics[width=.96\linewidth,height=3.1cm,keepaspectratio]{system_english.pdf}\caption{Embedded reflective configuration with schematic layer widths and ray geometry.}\label{fig:system}\end{figure}
+
+\section{Implementation of the optical model}
+\subsection{Inverse design and reconstruction}
+The complex field at the aperture is $U=Ae^{i\phi}$, where $A$ is the square aperture and $\phi$ is the unknown phase. Scalar Fresnel propagation \cite{goodman} is evaluated by FFT-based convolution or scaled transforms. For propagation in air over a distance $z$, the field is given by
+\begin{equation} U_z(\mathbf r)=\frac{e^{ikz}}{i\lambda z}\int U(\mathbf r')e^{ik|\mathbf r-\mathbf r'|^2/(2z)}\,d^2\mathbf r',\qquad k=2\pi/\lambda.\end{equation}
+The operator $L_z=F_{-z}MP$ combines propagation $P$ to the pupil, circular pupil mask $M$ and back-propagation to the virtual plane. Gerchberg--Saxton iterations \cite{gs} establish the initial phase. A projected adjoint update then maximizes the joint objective
+\begin{equation} J(U)=\frac{\langle |L_{2\mathrm{m}}U|,t_e\rangle^2+0.15\langle |F_{-D}U|,t_h\rangle^2}{\|U\|_2^2},\quad D=1.4\ \mathrm{m},\end{equation}
+where $t_e,t_h$ are unit-norm target amplitudes in their respective planes. The amplitude is restored to $A$ after each phase update, and the off-axis carrier is handled analytically rather than sampled. The selected grid has $N=2048$ per axis, $\Delta x=9.765625\,\mu$m, seed 7 and 40 conventional plus 40 optimized iterations.
+\subsection{STEP geometry and wavefront correction}
+FreeCAD sampled the nominal inner glass surface on a $161\times161$ grid (0.125 mm spacing) around the original HOE location. A right-handed local frame maps CAD coordinates to the tangent plane, with positive $z$ pointing toward the assumed cabin. The surface height $h$ is interpolated using a spline, and the central Hessian in $\mathrm{m}^{-1}$ is
+\begin{equation} H=\begin{pmatrix}0.205562&-0.000246\\-0.000246&0.183715\end{pmatrix},\qquad h_q=\tfrac12\mathbf r^TH\mathbf r.\end{equation}
+The nominal principal radii are 4.865 and 5.443 m. In the conformal thin-screen approximation, the reflected phase perturbation is $\delta\phi=-k(1+\cos\theta)h$. The compensation subtracts this term from the design phase. The full map is compared with an isotropic defocus correction and with $h_q$.
+\subsection{Propagation through the embedded film and glass}
+For outgoing baseband spatial frequencies $f_x,f_y$, the angular-spectrum transfer function through a layer of thickness $d$ and index $n$ is
+\begin{equation} H_d=\exp\{id[\sqrt{(nk)^2-(2\pi f_x)^2-(2\pi f_y)^2}-nk]\}.\end{equation}
+The product of the inner-glass and half-film transfers defines $\mathcal S$. The final pattern is
+\begin{equation}\phi_f=\arg\{\exp[i(\arg(\mathcal S^{-1}U)-\delta\phi)]\}.\end{equation} The inverse field is projected onto the phase-only aperture, propagated forward and cropped before pupil propagation. This is a parallel-layer approximation with conformal STEP phase, not exact curved-interface propagation. Since the incident plane-wave envelope is uniform, the 0.558 mm incident walkoff is a diagnostic rather than a translation of a finite beam.
+\subsection{Laminated stack and volume-grating response}
+The STEP solid thicknesses are nominal geometric data, not experimental metrology. Table~\ref{tab:layers} gives the proposed stack. The 76 $\mu$m film/substrate replaces an equal amount of interlayer only as a packaging assumption. Material identities and indices are not certified by Vitro. The glass index follows Rubin’s low-iron glass dispersion \cite{rubin}, while the film/TAC indices are nominal $n_D$ proxies at 532 nm \cite{covestro}. PVB index and zero absorption are model assumptions.
+\begin{table}[H]\centering\small\caption{Proposed stack, exterior to cabin.}\label{tab:layers}
+\begin{tabular}{@{}lrrl@{}}\toprule Layer & Thickness (mm)& $n$ & Basis\\\midrule
+Outer glass & 2.1000&1.5261& STEP thickness\\
+Remaining interlayer (assumed PVB)&0.9264&1.480& STEP 1.0024 minus 0.076\\
+TAC substrate&0.0600&1.485& nominal film stack\\
+Bayfol HX200 active film&0.0160&1.505& nominal film stack\\
+Inner glass&1.6000&1.5261& STEP thickness\\\bottomrule\end{tabular}\end{table}
+Snell's law gives $n_i\sin\theta_i=n_j\sin\theta_j$. The lossless interface power coefficients are $T_{s,p}=1-|r_{s,p}|^2$, with $r_s=(n_i\cos\theta_i-n_j\cos\theta_j)/(n_i\cos\theta_i+n_j\cos\theta_j)$ and $r_p=(n_j\cos\theta_i-n_i\cos\theta_j)/(n_j\cos\theta_i+n_i\cos\theta_j)$ \cite{hecht}. The product of incoming and outgoing transmissions is $F_s$ or $F_p$, with neither the exterior glass nor the PVB traversed by the selected direct reflected order. At the film, the incident angle is $19.404^\circ$ and the central diffracted ray is normal.
+
+For a sinusoidal reflection grating, $\mathbf K=\mathbf k_d-\mathbf k_i$ and $\Lambda=2\pi/|\mathbf K|$. Kogelnik's lossless two-wave model \cite{kogelnik} yields, at Bragg,
+\begin{equation}\eta_s=\tanh^2(\kappa_s d),\quad \kappa_s=\frac{\pi\Delta n}{\lambda\sqrt{\cos\theta_i'\cos\theta_d'}},\quad \kappa_p=\kappa_s|\cos(\theta_i'+\theta_d')|.\end{equation}
+For detuning $\delta_B$, the implementation uses $a=\kappa d$, $b=\delta_Bd$, $g=\sqrt{a^2-b^2}$ and $\eta=w/(1+w)$, $w=|a\sinh(g)/g|^2$, with the analytic limit at $g=0$. The nominal $d=16\,\mu$m and $\Delta n=0.026$ are a design scenario informed by the data sheet \cite{covestro} and a study reporting $\Delta n=0.026$ at an effective 7.2 $\mu$m \cite{bayfol}, rather than a measured recording of that parameter pair. The central grating has $\Lambda=179.309$ nm and slant $-9.702^\circ$.
+\subsection{Performance metrics}
+For pupil field $E$, reconstructed amplitude $a$, target amplitude $t$, incident aperture field $U$ and region $\Omega=\{T>0.05\max T\}$, the metrics are
+\begin{equation} C=\frac{\langle a,t\rangle}{\|a\|\|t\|},\quad \eta_{\rm cap}=\frac{\|E\|^2}{\|U\|^2},\quad \eta_{\rm useful}=F\eta_{\rm cap}\frac{\sum_{\Omega}a^2}{\sum a^2},\end{equation}
+where $F=(F_s\eta_s+F_p\eta_p)/2$ for equal incident polarization fractions. The intensity similarity uses the same cosine metric with intensities. The peak of $C(z)$, using targets resampled in physical coordinates, estimates virtual depth. Power is normalized to the ideal illuminated aperture, not absolute laser output.
+\newpage
+\section{Verification, validation and results}
+The internal project data \cite{data} provide the following verification evidence. The original Fresnel validation reported 29 successful numerical tests, including Gaussian propagation, Airy diffraction and an adjoint check. The sampling criterion was 0.3824 (below the limit of 0.5). The planar-reference mesh study gave a maximum capture difference of 0.128 percentage points between 2048 and 3072 samples per axis, while five seeds gave $C=0.90043\pm0.00077$ (sample standard deviation). The STEP coordinate error was $2.52\times10^{-16}$ m, and the spline held-out RMS was $7.97\times10^{-8}$ nm on nominal CAD samples, not manufacturing accuracy. The quadratic height residual was 17.34 nm RMS, and the maximum sampled perturbation step was 0.443 rad, below $\pi$. Fresnel interface and coupled-wave limiting-case tests also passed. Increasing integrated padding from 256 to 512 changed similarity by at most $1.85\times10^{-9}$ and useful energy by $9.62\times10^{-9}$ percentage points, with all sampled peaks unchanged.
+\begin{table}[H]\centering\small\caption{Results at the 2 m target plane. Capture and useful energy are relative to incident power, although the plane reference omits embedded losses. Peak is the distance maximizing similarity.}\label{tab:results}
+\begin{tabular}{@{}lrrrr@{}}\toprule Configuration & $C$ & Capture (\%) & Useful (\%) & Peak (m)\\\midrule
+Plane reference&0.900817&37.678&33.286&2.00\\
+Integrated, uncorrected&0.461311&34.102&10.980&1.65\\
+Integrated, quadratic&0.895832&33.687&29.444&2.00\\
+Integrated, STEP&0.895123&33.750&29.453&2.00\\
+Integrated, STEP + internal precomp.&0.900786&33.262&29.379&2.00\\\bottomrule\end{tabular}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{01_reconstruccion.png}\caption{Target (left) and final reconstructed intensity (right), at physical image scale. Display normalization is not an efficiency measurement. The figure is the original MATLAB output.}\label{fig:logo}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=5.2cm,keepaspectratio]{axial_english.pdf}\caption{Axial similarity recalculated for padding 256 (verified equivalent to 512 at the sampled peaks). General and fine sweeps use 50 and 5 mm spacing. Fine panel shows the plane and compensated cases only.}\label{fig:depth}\end{figure}
+\newpage
+\subsection{Interpretation and sensitivity}
+ The reconstructed logo and its depth are shown in Figures~\ref{fig:logo} and \ref{fig:depth}. The final compensation in Table~\ref{tab:results} recovers virtually all the reference amplitude similarity (99.997\%) and 2.68 times the useful energy of the uncorrected integrated system. The final design satisfies all three numerical criteria in Table~\ref{tab:design}: a depth of 2.000 m within the specified tolerance, similarity above 0.85 and useful energy above 26.57\%. Although quadratic correction provides comparable useful energy, we chose internal precompensation for image fidelity rather than maximum energy.
+The overall interface factor is 0.913536, and central Bragg efficiencies are 97.491\% ($s$) and 96.670\% ($p$), giving $F=0.886797$. The final useful energy is 88.26\% of the ideal plane reference. These losses are numerical estimates, not experimental measurements.
+
+
+In the 103-case aberration study, short-correlation surface errors are worse in the scalar phase-screen model tested: $C=0.77291\pm0.00471$ for 0.5 mm correlation vs. $0.86583\pm0.00862$ for 2 mm at 100 nm RMS (three synthetic realizations each). These are figures before internal propagation, not final integrated tolerances. A residual axial shrinkage of 1.4\% reduces the central volumetric budget from 29.518\% to 0.394\% useful energy. Reducing $\Delta n$ from 0.026 to 0.020 yields 27.738\%. These results indicate that Bragg tuning is a major manufacturing risk. The nominal central angular FWHM is 14.58$^\circ$ ($s$), and the spectral FWHM is 12.80 nm, although neither is an eyebox specification.
+
+\section{Products and reproducibility}
+The deliverables include the MATLAB V2 modules, the FreeCAD extraction script, the CAD project in \texttt{.FCStd} format, numerical result tables, phase maps and supporting figures. The project repository for the code and execution instructions is:
+\begin{center}
+\url{https://github.com/A01743764/Optica-HOE}
+\end{center}
+The README is intended to document the software requirements, dependencies, inputs, outputs and execution sequence. A FreeCAD project prepared by the team provides access to the geometric information needed for the optical model without distributing the original STEP file supplied by Vitro directly. Appendix~\ref{app:repro} describes the execution chain and Appendix~\ref{app:evidence} presents additional numerical and geometric evidence. The intermediate MAT files are generated by the simulation modules, but the report package alone does not contain every simulation input. A complete reproduction from a fresh repository download has not yet been independently verified.
+\section{Conclusions, limitations and recommendation}
+The fixed-observer, monochromatic virtual-image objective is met in the hybrid numerical model. Wavefront compensation is necessary in the modeled configuration: without it, the reconstructed image is degraded and its maximum similarity shifts by 0.35 m. Quadratic and STEP corrections both recover the target depth, while internal precompensation yields the highest amplitude similarity among the integrated cases. The selected embedded design retains high similarity at 2 m after internal propagation, with 29.379\% estimated useful energy. The geometry is nominal and the cabin orientation is inferred rather than verified against the vehicle assembly. The model assumes parallel layers, a conformal phase screen, a central volume grating, uniform plane illumination and zero absorption. Exact buried curved interfaces, local Bragg response, dispersion, vector polarization, ghosts, retinal perception and laser exposure are not evaluated. The numerical design objectives were met, but integration into the laminate has only been evaluated numerically. Recording, fabrication and experimental characterization remain pending, as numerical convergence does not establish experimental accuracy or manufacturing compatibility.
+
+\textbf{Recommendation to Vitro.} We recommend first confirming material identities, optical constants, local thickness and mounting orientation. Record a reflection hologram on a small coupon using a modified two-beam Mach--Zehnder setup with a phase-shaped object beam and a counterpropagating reference beam. Calibrate the shrinkage and refractive-index modulation before laminating, and verify adhesion, thermal compatibility and diffraction efficiency before and after processing. Finally, measure the reconstructed image depth, similarity and useful power at the specified observer location. Only after this controlled validation should the design be considered for a full windshield or automotive exposure assessment.
+\section*{Declaration of AI use}
+Throughout this project, we used artificial intelligence tools to support literature research, information organization, programming, and technical writing. We used Perplexity and NotebookLM to identify and organize relevant references, while Claude and ChatGPT assisted us in developing and debugging the numerical code and understanding how to process the STEP file provided by Vitro. QuillBot and ChatGPT were also used to improve the clarity, grammar, and readability of this report.
+
+We reviewed the information suggested by these tools against the original sources before incorporating it into the report. The team remains responsible for the technical decisions, interpretation of the numerical results, conclusions, and final content of this document.
+
+\begin{thebibliography}{9}
+\bibitem{goodman} J. W. Goodman, \textit{Introduction to Fourier Optics}, 3rd ed., Roberts and Company, 2005.
+\bibitem{gs} R. W. Gerchberg and W. O. Saxton, ``A practical algorithm for the determination of phase from image and diffraction plane pictures,'' \textit{Optik}, vol. 35, pp. 237--246, 1972.
+\bibitem{hecht} E. Hecht, \textit{Optics}, 5th ed., Pearson, 2017.
+\bibitem{kogelnik} H. Kogelnik, ``Coupled wave theory for thick hologram gratings,'' \textit{Bell System Technical Journal}, vol. 48, pp. 2909--2947, 1969. \href{https://doi.org/10.1002/j.1538-7305.1969.tb01198.x}{doi:10.1002/j.1538-7305.1969.tb01198.x}.
+\bibitem{rubin} M. Rubin, ``Optical properties of soda lime silica glasses,'' \textit{Solar Energy Materials}, vol. 12, pp. 275--288, 1985. \href{https://refractiveindex.info/?book=soda-lime\&page=Rubin-lowiron\&shelf=glass}{Low-iron dispersion data}.
+\bibitem{covestro} Covestro, \textit{Bayfol HX200 Product Data Sheet}, nominal film and substrate properties. \href{https://solutions.covestro.com/-/media/covestro/solution-center/products/datasheets/imported/bayfol/bayfol-hx200_en_86194384-20033146-20033738.pdf}{Technical data sheet}.
+\bibitem{bayfol} P. A. Blanche, A. H. Mahamat and E. Buoye, ``Thermal Properties of Bayfol HX200 Photopolymer,'' \textit{Materials}, vol. 13, art. 5498, 2020. \href{https://doi.org/10.3390/ma13235498}{doi:10.3390/ma13235498}.
+\bibitem{data} Vitro / F2005B project team, nominal windshield STEP, original logo, MATLAB V2 scripts and numerical exports, December 2026. Internal project data. Distribution of the original CAD remains subject to authorization.
+\end{thebibliography}
+\clearpage\appendix
+\section{Reproducibility and traceability}\label{app:repro}
+The repository for the source modules, supporting files, FreeCAD project and README is \url{https://github.com/A01743764/Optica-HOE}. The \texttt{.FCStd} project prepared by the team allows the required geometric information to be extracted in FreeCAD without the original STEP file from Vitro. Prepare the geometry, STL and logo PNG inputs and generate the intermediate MAT files following the execution sequence below and the repository documentation.
+
+MATLAB (R2026b was used in the project) and FreeCAD are required for the complete workflow. MATLAB requires a license, whereas FreeCAD is open-source. The final integrator does not require FreeCAD or PDE Toolbox. The STL is used in the reference design and is optional for visualization in the final integrator. Run the FreeCAD Python extraction on the selected inner face and follow the MATLAB execution sequence in Table~\ref{tab:execution_chain}. Select the nominal volumetric run explicitly, since the latest run may correspond to a shrinkage sensitivity case.
+\begin{table}[H]\small\centering\caption{Execution chain and principal outputs.}\label{tab:execution_chain}\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule Module & Purpose / output\\\midrule
+\texttt{HOE\_Final\_CentroOriginal.m} & Reference planar phase and target: \texttt{datos\_HOE.mat}\\
+\texttt{HOE\_Validacion\_Fresnel.m} & Operator verification\\
+\texttt{HOE\_Convergencia.m} & Mesh, iteration and seed CSVs\\
+\texttt{HOE\_Extraccion\_STEP.py} & FreeCAD map, layer and curvature exports\\
+\texttt{HOE\_Validacion\_STEP.m} & \texttt{geometria\_STEP\_validada.mat}\\
+\texttt{HOE\_Aberraciones\_V2.m} & \texttt{aberraciones.mat}, metrics and compensated phase\\
+\texttt{HOE\_Multicapa.m} & \texttt{multicapa.mat}, interface and energy budgets\\
+\texttt{HOE\_Volumetrico.m} & \texttt{volumetrico.mat}, central Bragg model\\
+\texttt{HOE\_Propagacion\_Integrada.m} & \texttt{propagacion\_integrada.mat}, image and axial sweeps\\
+\texttt{HOE\_Final\_V2.m} & Consolidated MAT, CSV and 15 figures\\\bottomrule\end{tabularx}\end{table}
+Example using the saved nominal runs (paths relative to the project directory):
+\begin{verbatim}
+p512 = 'resultados_Propagacion_Integrada_20261204_085317';
+p256 = 'resultados_Propagacion_Integrada_20261204_074236';
+F = HOE_Final_V2(fullfile(p512,'propagacion_integrada.mat'), ...
+    fullfile(p256,'propagacion_integrada.mat'), ...
+    'parabrisas.stl',struct('convergenceDir',pwd,'visible','off'));
+assert(F.paddingPassed);
+disp(F.final);
+\end{verbatim}
+For a new simulation, replace the directory names with those generated by the corresponding nominal runs. Both padding runs must use the same optical and geometric inputs.
+
+The report source package contains ten CSVs, including two axial-curve datasets extracted from the padding-256 MAT, the original exported figures and the MATLAB/Python modules. Intermediate MAT files can be regenerated by executing the modules in Table~\ref{tab:execution_chain} with the required inputs. Absolute paths stored in previously generated MAT files may require updating on another computer. The timestamps identify the nominal runs rather than simply the latest output folders. The example above requires the saved intermediate MAT files and is not a standalone test from a fresh download.
+\clearpage
+\section{Supplementary optical and geometric evidence}\label{app:evidence}
+\fig{02_comparacion.png}{\linewidth}{8cm}{Five configurations on a common power scale. The uncorrected case loses image definition despite substantial pupil capture.}
+\fig{03_fase.png}{\linewidth}{9cm}{Plane phase, STEP perturbation, STEP correction and final integrated pattern. Wrapped phase is not a direct map of manufacturable volumetric fringes.}
+\clearpage
+\fig{05_optimizacion.png}{\linewidth}{8cm}{Original phase optimization with pupil: capture increases from 2.334\% to 37.678\% for the plane reference, before embedded losses.}
+\fig{06_geometria_STEP.png}{\linewidth}{8cm}{Nominal STEP height, quadratic residual and square-aperture QR phase modes. Defocus dominates the phase variance.}
+\clearpage
+\fig{07_isometrica.png}{.95\linewidth}{8cm}{Isometric view in the optical local frame. In this view, the STL provides the geometry for visualization, while optical heights are extracted from STEP.}
+\fig{08_lateral.png}{.95\linewidth}{8cm}{Reference ray geometry in the optical local frame, with the dashed line denoting the virtual extension.}
+\clearpage
+\fig{09_conductor.png}{\linewidth}{8cm}{Geometric camera view from the nominal observer. This is a CAD visualization, not a retinal image or a visibility test.}
+\fig{10_laminado.png}{\linewidth}{8cm}{Proposed laminate layer thicknesses. Film and substrate replace 76 micrometers of the nominal interlayer as an unverified packaging assumption.}
+\clearpage
+\fig{11_red_volumetrica.png}{\linewidth}{8cm}{Representative central sinusoidal grating, not a spatially varying image hologram.}
+\fig{12_Bragg.png}{\linewidth}{8cm}{Central angular and spectral selectivity and residual shrinkage sensitivity. The grating vector is fixed during the sweeps.}
+\clearpage
+\fig{13_energia.png}{\linewidth}{8cm}{Final energy budget and configuration comparison, relative to the ideal illuminated aperture.}
+\fig{14_sensibilidad.png}{\linewidth}{8cm}{Earlier scalar surface-error study with three synthetic seeds per condition, with incident energy scaled by the prior interface budget rather than recomputed through the final stack.}
+\clearpage
+\fig{04_profundidad.png}{\linewidth}{8cm}{Original MATLAB axial curves for the final padding-512 run. All original MATLAB panels retain their Spanish labels.}
+\fig{15_resumen_convergencia.png}{\linewidth}{8cm}{Reference-plane mesh, iteration and seed convergence, with final integrated summary. Padding convergence is independently tabulated in the supplied CSV.}
+\end{document}
