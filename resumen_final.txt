@@ -1,0 +1,19 @@
+HOE VITRO V2 - MODELO NOMINAL
+Fuente: resultados_Propagacion_Integrada_20261204_085317/propagacion_integrada.mat
+Padding validado: 1
+Lambda 532.0 nm; incidencia 30.00 deg; HOE 20.0 mm; logo 50.0 mm
+Pico fino 2.000 m; similitud 0.90078605; captura 33.262036 % ; energia util 29.379206 %
+Periodo 179.3087 nm; eta s 0.974911; eta p 0.966699
+
+LIMITACIONES:
+Modelo escalar hibrido: capas localmente paralelas y pantalla STEP conformal.
+No trazado exacto por interfaces curvas enterradas ni variacion espacial de espesor.
+Kogelnik central: no red local variable, respuesta compleja ni eficiencia angular espacial.
+Indices y materiales supuestos; absorcion nula; iluminacion plana uniforme.
+Sin reflexiones multiples, fantasmas, dispersion, ni polarizacion vectorial espacial.
+Contraccion residual cero por diseno; precompensacion de grabacion no demostrada.
+Observador fijo; sin eyebox industrial ni prueba retinal.
+Orientacion habitaculo aceptada nominalmente, no certificada por ensamblaje.
+Integracion fisica y tolerancias no verificadas experimentalmente.
+Pelicula sustituye 76 um de PVB solo como hipotesis de empaquetado.
+Potencia relativa al area iluminada ideal; no brillo absoluto ni seguridad laser.

@@ -1,0 +1,6 @@
+Caso,DeltaSim,DeltaEnergia_pp,DeltaPico_m,DeltaPicoFino_m,Pasa
+plano_referencia,0,0,0,0,1
+integrado_sin_comp,1.25333299294539e-10,6.57253806934932e-10,0,NaN,1
+integrado_cuadratico,7.04037828036519e-10,8.02615218731262e-09,0,0,1
+integrado_STEP,3.61622176647813e-10,9.61129487109247e-09,0,0,1
+integrado_STEP_precomp,1.84224968613478e-09,3.36864758310185e-09,0,0,1
